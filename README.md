@@ -16,7 +16,7 @@
 
 | 陶豪情 | （待填） | （待填） | feature/xxx |
 
-| 成员B | （待填） | （待填） | feature/xxx |
+| 李冰冰 | （待填） | （待填） | feature/xxx |
 
 | 成员C | （待填） | （待填） | feature/xxx |
 
