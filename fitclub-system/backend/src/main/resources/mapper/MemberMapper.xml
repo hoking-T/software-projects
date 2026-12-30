@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fitclub.module.member.mapper.MemberMapper">
+  <select id="selectPageWithKeyword" resultType="com.fitclub.module.member.entity.Member">
+    SELECT m.* FROM member m
+    WHERE 1 = 1
+    <if test="keyword != null and keyword != ''">
+      AND (m.name LIKE CONCAT('%', #{keyword}, '%') OR m.phone LIKE CONCAT('%', #{keyword}, '%')
+           OR m.member_no LIKE CONCAT('%', #{keyword}, '%'))
+    </if>
+    <if test="status != null and status != ''">
+      AND m.status = #{status}
+    </if>
+    <if test="coachId != null">
+      AND m.coach_id = #{coachId}
+    </if>
+    ORDER BY m.member_id DESC
+  </select>
+</mapper>

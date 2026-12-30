@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fitclub.module.stats.mapper.StatsMapper">
+
+  <!-- 近 6 个月收支趋势：直接查视图 v_monthly_finance -->
+  <select id="selectMonthlyFinance" resultType="com.fitclub.module.stats.vo.MonthlyFinanceVO">
+    SELECT stat_month, income, expense, profit
+    FROM v_monthly_finance
+    WHERE stat_month &gt;= DATE_FORMAT(#{from}, '%Y-%m')
+      AND stat_month &lt;= DATE_FORMAT(#{to}, '%Y-%m')
+    ORDER BY stat_month
+  </select>
+
+  <select id="selectMonthFinance" resultType="com.fitclub.module.stats.vo.MonthlyFinanceVO">
+    SELECT #{month} AS stat_month,
+      IFNULL((SELECT SUM(amount) FROM payment_order WHERE pay_status='PAID'
+              AND DATE_FORMAT(paid_time,'%Y-%m') = #{month}), 0) AS income,
+      IFNULL((SELECT SUM(amount) FROM finance_expense
+              WHERE DATE_FORMAT(expense_date,'%Y-%m') = #{month}), 0) AS expense
+  </select>
+
+  <!-- 热门项目 TOP5：视图 v_hot_item_rank 按月份聚合 -->
+  <select id="selectHotItems" resultType="com.fitclub.module.stats.vo.NameValueVO">
+    SELECT item_name AS name, SUM(booking_cnt) AS value
+    FROM v_hot_item_rank
+    WHERE stat_month &gt;= DATE_FORMAT(#{from}, '%Y-%m')
+      AND stat_month &lt;= DATE_FORMAT(#{to}, '%Y-%m')
+    GROUP BY item_id, item_name
+    ORDER BY value DESC
+    LIMIT #{limit}
+  </select>
+
+  <!-- 热门器械 TOP5：按预约核销打卡次数统计（散客不计） -->
+  <select id="selectHotEquipment" resultType="com.fitclub.module.stats.vo.NameValueVO">
+    SELECT e.equipment_name AS name, COUNT(*) AS value
+    FROM checkin_record c
+    JOIN equipment e ON e.equipment_id = c.equipment_id
+    WHERE c.checkin_type = 'BOOKING' AND c.equipment_id IS NOT NULL
+      AND c.checkin_time &gt;= #{from}
+      AND c.checkin_time &lt; DATE_ADD(#{to}, INTERVAL 1 DAY)
+    GROUP BY e.equipment_id, e.equipment_name
+    ORDER BY value DESC
+    LIMIT #{limit}
+  </select>
+
+  <!-- 期间出勤率：分子只统计预约核销（BOOKING），分母只统计三类有效预约 -->
+  <select id="selectAttendance" resultType="com.fitclub.module.stats.vo.AttendanceVO">
+    SELECT COUNT(*) AS booked,
+      IFNULL(SUM(CASE WHEN c.checkin_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS checked
+    FROM booking b
+    LEFT JOIN checkin_record c
+      ON c.booking_id = b.booking_id AND c.checkin_type = 'BOOKING'
+    WHERE b.status IN ('BOOKED','COMPLETED','NO_SHOW')
+      AND b.booking_date BETWEEN #{from} AND #{to}
+  </select>
+
+  <!-- 教练本人学员出勤率，口径与管理员一致，范围限定 v_coach_student -->
+  <select id="selectCoachAttendance" resultType="com.fitclub.module.stats.vo.AttendanceVO">
+    SELECT COUNT(*) AS booked,
+      IFNULL(SUM(CASE WHEN c.checkin_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS checked
+    FROM booking b
+    JOIN v_coach_student s ON s.member_id = b.member_id AND s.coach_id = #{coachId}
+    LEFT JOIN checkin_record c
+      ON c.booking_id = b.booking_id AND c.checkin_type = 'BOOKING'
+    WHERE b.status IN ('BOOKED','COMPLETED','NO_SHOW')
+      AND b.booking_date BETWEEN #{from} AND #{to}
+  </select>
+
+  <!-- 出勤率环形图：已核销 / 未核销 -->
+  <select id="selectAttendanceDonut" resultType="com.fitclub.module.stats.vo.NameValueVO">
+    SELECT CASE WHEN c.checkin_id IS NULL THEN '未核销' ELSE '已核销' END AS name,
+      COUNT(*) AS value
+    FROM booking b
+    LEFT JOIN checkin_record c
+      ON c.booking_id = b.booking_id AND c.checkin_type = 'BOOKING'
+    WHERE b.status IN ('BOOKED','COMPLETED','NO_SHOW')
+      AND b.booking_date BETWEEN #{from} AND #{to}
+    GROUP BY CASE WHEN c.checkin_id IS NULL THEN '未核销' ELSE '已核销' END
+  </select>
+
+  <select id="countActiveMembers" resultType="long">
+    SELECT COUNT(*) FROM member WHERE status = 'ACTIVE'
+  </select>
+
+  <select id="countCoachStudents" resultType="long">
+    SELECT COUNT(*) FROM v_coach_student WHERE coach_id = #{coachId} AND member_status = 'ACTIVE'
+  </select>
+
+  <select id="countTodayBookings" resultType="long">
+    SELECT COUNT(*) FROM booking b
+    JOIN v_coach_student s ON s.member_id = b.member_id AND s.coach_id = #{coachId}
+    WHERE b.booking_date = #{date}
+  </select>
+
+  <select id="countWeekCheckins" resultType="long">
+    SELECT COUNT(*) FROM checkin_record c
+    JOIN v_coach_student s ON s.member_id = c.member_id AND s.coach_id = #{coachId}
+    WHERE c.checkin_type = 'BOOKING'
+      AND c.checkin_time &gt;= #{from} AND c.checkin_time &lt; DATE_ADD(#{to}, INTERVAL 1 DAY)
+  </select>
+
+  <select id="selectWeekCheckinTrend" resultType="com.fitclub.module.stats.vo.NameValueVO">
+    SELECT DATE_FORMAT(c.checkin_time, '%m-%d') AS name, COUNT(*) AS value
+    FROM checkin_record c
+    JOIN v_coach_student s ON s.member_id = c.member_id AND s.coach_id = #{coachId}
+    WHERE c.checkin_type = 'BOOKING'
+      AND c.checkin_time &gt;= #{from} AND c.checkin_time &lt; DATE_ADD(#{to}, INTERVAL 1 DAY)
+    GROUP BY DATE_FORMAT(c.checkin_time, '%m-%d')
+    ORDER BY name
+  </select>
+
+  <select id="selectTodayBookingList" resultType="java.util.Map">
+    SELECT b.booking_no, b.start_time, b.end_time, b.status, b.booking_type,
+      m.member_no, m.name AS member_name,
+      i.item_name, co.name AS coach_name
+    FROM booking b
+    JOIN v_coach_student s ON s.member_id = b.member_id AND s.coach_id = #{coachId}
+    JOIN member m ON m.member_id = b.member_id
+    LEFT JOIN fitness_item i ON i.item_id = b.item_id
+    LEFT JOIN coach co ON co.coach_id = b.coach_id
+    WHERE b.booking_date = #{date}
+    ORDER BY b.start_time
+  </select>
+
+  <select id="existsCoachStudent" resultType="int">
+    SELECT COUNT(*) FROM v_coach_student WHERE coach_id = #{coachId} AND member_id = #{memberId}
+  </select>
+
+  <select id="selectStudentBookings" resultType="java.util.Map">
+    SELECT b.booking_no, b.booking_date, b.start_time, b.end_time, b.status,
+      m.member_no, m.name AS member_name
+    FROM booking b
+    JOIN v_coach_student s ON s.member_id = b.member_id AND s.coach_id = #{coachId}
+    JOIN member m ON m.member_id = b.member_id
+    WHERE (#{date} IS NULL OR b.booking_date = #{date})
+      AND (#{status} IS NULL OR #{status} = '' OR b.status = #{status})
+    ORDER BY b.booking_date DESC, b.start_time DESC
+  </select>
+</mapper>

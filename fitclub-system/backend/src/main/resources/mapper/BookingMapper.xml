@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fitclub.module.booking.mapper.BookingMapper">
+  <!-- 教练冲突：半开区间重叠 [start,end)；仅 BOOKED / COMPLETED 占用时段 -->
+  <select id="countCoachOverlap" resultType="int">
+    SELECT COUNT(*) FROM booking
+    WHERE coach_id = #{coachId} AND booking_date = #{date}
+      AND status IN ('BOOKED','COMPLETED')
+      AND start_time &lt; #{endTime} AND end_time &gt; #{startTime}
+  </select>
+
+  <!-- 项目容量：统计同一项目同一时段的重叠预约（项目行已加 FOR UPDATE 锁） -->
+  <select id="countItemBooked" resultType="int">
+    SELECT COUNT(*) FROM booking
+    WHERE item_id = #{itemId} AND booking_date = #{date}
+      AND status IN ('BOOKED','COMPLETED')
+      AND start_time &lt; #{endTime} AND end_time &gt; #{startTime}
+  </select>
+</mapper>

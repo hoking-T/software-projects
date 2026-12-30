@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fitclub.module.checkin.mapper.CheckinMapper">
+  <!-- 器械占用：时段重叠 + 人员计数；散客记录不占用预约器械额度 -->
+  <select id="countEquipmentUsing" resultType="int">
+    SELECT COUNT(*)
+    FROM checkin_record c
+    JOIN booking b ON b.booking_id = c.booking_id
+    WHERE c.equipment_id = #{equipmentId}
+      AND c.checkin_type = 'BOOKING'
+      AND b.status IN ('BOOKED','COMPLETED')
+      AND b.booking_date = #{date}
+      AND b.start_time &lt; #{endTime} AND b.end_time &gt; #{startTime}
+  </select>
+
+  <select id="sumDurationMin" resultType="java.lang.Long">
+    SELECT IFNULL(SUM(duration_min), 0)
+    FROM checkin_record
+    WHERE member_id = #{memberId}
+      AND checkin_time &gt;= #{from} AND checkin_time &lt; #{to}
+  </select>
+</mapper>
