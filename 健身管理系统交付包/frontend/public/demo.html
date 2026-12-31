@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitLife 健身管理系统 · 演示</title>
+<style>
+:root{
+  --orange:#f47718;--orange2:#ff9b32;--gold:#ffc34d;--ink:#20242a;--muted:#7e8791;
+  --bg:#f3f5f7;--line:#edf0f2;--green:#259b68;--red:#d95a48;--blue:#3b82f6;
+  --shadow:0 8px 28px rgba(32,40,48,.065);--radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,"Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 16px;background:linear-gradient(135deg,var(--orange),#f65b0b);color:#fff;font-weight:700;box-shadow:0 5px 12px #f4771825;transition:.18s}
+button:hover{transform:translateY(-1px);filter:saturate(1.08)}
+button:active{transform:translateY(0)}
+a{color:inherit}
+
+/* ===== 布局骨架 ===== */
+.shell{display:flex;min-height:100vh}
+/* 管理员侧边栏（深色） */
+.side{width:238px;background:#202329;color:#fff;padding:25px 14px;position:fixed;inset:0 auto 0 0;z-index:5;box-shadow:8px 0 28px #1b20270c}
+.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:900;color:#fff;padding:0 12px 31px;letter-spacing:.2px}
+.brand .logo{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,#ffb43e,#f15c10);display:grid;place-items:center;color:#fff;font-size:23px;box-shadow:0 6px 16px #f4771845}
+.navlabel{font-size:10px;color:#858c96;letter-spacing:1.6px;padding:13px 14px 9px}
+.nav button{width:100%;text-align:left;background:transparent;color:#c2c7ce;margin:3px 0;padding:12px 14px;font-weight:600;box-shadow:none;border-radius:11px}
+.nav button span{display:inline-block;width:29px;font-size:17px}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#f47718,#ff9127);color:#fff;box-shadow:0 8px 18px #f4771835}
+.sidefoot{position:absolute;bottom:22px;left:25px;color:#737b86;font-size:11px;line-height:1.8}
+.main{margin-left:238px;width:calc(100% - 238px);padding:27px 34px 48px;max-width:1700px}
+
+/* 顶部通用 */
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:23px;padding:2px 0 18px;border-bottom:1px solid #e8ecef}
+.eyebrow{color:var(--orange);font-weight:850;letter-spacing:1.5px;font-size:10px}
+.h1{font-size:27px;font-weight:900;color:#20242a;margin:3px 0}
+.sub{color:var(--muted)}
+.profile{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #edf0f2;padding:8px 14px;border-radius:15px;box-shadow:0 3px 12px #18212b08}
+.avatar{width:37px;height:37px;border-radius:50%;background:linear-gradient(135deg,#ffe0ba,#ffc16b);display:grid;place-items:center;font-weight:900;color:#9c4b12;flex:none}
+
+/* 面板与卡片 */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin:19px 0}
+.metric,.panel,.tile{background:#fff;border:1px solid #edf0f2;border-radius:var(--radius);padding:19px;box-shadow:var(--shadow)}
+.metric{position:relative;overflow:hidden}
+.metric:after{content:"";position:absolute;width:75px;height:75px;border-radius:50%;background:#fff3e6;right:-24px;top:-24px}
+.metric small{color:var(--muted);font-weight:600}
+.metric strong{display:block;font-size:28px;color:#252a31;margin:6px 0}
+.metric em{font-style:normal;color:var(--green);font-size:12px}
+.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:17px}
+.panel h3{margin:0 0 14px;color:#292e35;font-size:16px;font-weight:850}
+.rowline{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f2f4}
+.rowline:last-child{border:0}
+.pill{font-size:11px;padding:4px 10px;border-radius:30px;background:#fff1e4;color:#c45b12;font-weight:700}
+.pill.ok{background:#e8f7ef;color:#21885a}
+.pill.no{background:#fff0ed;color:#c54d3d}
+.bar{height:9px;background:#f1f2f4;border-radius:9px;overflow:hidden;margin:7px 0 14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),#ffb13f);border-radius:9px}
+
+/* 视图切换 */
+.section{display:none}
+.section.active{display:block;animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.tile{position:relative;overflow:hidden}
+.tile h3{color:#282d34;margin:0 0 6px}
+.tile p{color:var(--muted);margin:0 0 13px}
+.tile .price{font-size:25px;font-weight:900;color:var(--orange);margin:10px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.light{background:#fff3e7;color:#bd5a14;box-shadow:none;border:1px solid #ffe0c3}
+.field{display:grid;gap:6px;margin:12px 0}
+.field label{font-weight:700;color:#515963}
+.field input,.field select{border:1px solid #e7ebef;border-radius:11px;padding:12px;background:#fbfcfd;color:var(--ink);outline:none}
+.field input:focus,.field select:focus{border-color:#f6a04c;box-shadow:0 0 0 3px #f4771818}
+.notice{padding:13px 15px;border-radius:13px;background:#fff5e9;color:#87502d;margin:12px 0;border:1px solid #ffead3}
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{text-align:left;padding:13px 12px;border-bottom:1px solid #edf0f2}
+.table th{font-size:12px;color:#8b949e;background:#f8f9fa}
+.table tr:hover td{background:#fffaf5}
+.hidden{display:none}
+.toast{position:fixed;right:25px;bottom:25px;background:#252a31;color:#fff;padding:13px 18px;border-radius:13px;box-shadow:0 10px 30px #20242a33;display:none;z-index:9}
+
+/* 柱状图（纯 CSS） */
+.chart{display:flex;align-items:end;gap:13px;height:155px;padding:12px 5px}
+.chart div{flex:1;text-align:center;color:var(--muted);font-size:11px}
+.chart i{display:block;background:linear-gradient(180deg,#ffb43e,#f36a18);border-radius:8px 8px 2px 2px;margin:0 auto 7px;width:70%;min-height:8px;box-shadow:0 5px 12px #f4771820}
+
+/* ===== 视图1：会员购卡页（顶部白导航） ===== */
+.member-topbar{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid #edf0f2;border-radius:20px;padding:14px 22px;box-shadow:var(--shadow);margin-bottom:22px}
+.member-topbar .brand{padding:0;font-size:17px}
+.member-topbar .brand .logo{width:36px;height:36px;font-size:20px}
+.topbar-select{display:flex;align-items:center;gap:8px;border:1px solid #e7ebef;border-radius:12px;padding:10px 14px;background:#fbfcfd;color:#515963}
+.topbar-select b{color:var(--ink)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.hero-title{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 20px}
+.hero-title h2{font-size:34px;font-weight:900;margin:0 0 6px;line-height:1.2}
+.hero-title h2 em{font-style:normal;color:var(--orange)}
+.hero-title .sub{font-size:15px}
+/* 会员卡三卡片 */
+.section#cards .tile{padding:24px;min-height:280px}
+.card-head{display:flex;align-items:center;gap:13px;margin-bottom:12px}
+.card-head .ico{width:48px;height:48px;border-radius:16px;background:#f2f4f7;display:grid;place-items:center;font-size:22px}
+.card-head h3{font-size:20px;margin:0}
+.card-head p{margin:0;font-size:12px}
+.price-row{font-size:28px;font-weight:900;color:var(--ink);margin:8px 0 14px}
+.price-row b{color:var(--orange)}
+.price-row small{font-size:13px;color:#9299a1;font-weight:500}
+.perk{display:flex;align-items:center;gap:9px;padding:7px 0;color:#414852}
+.perk i{width:9px;height:9px;border-radius:50%;background:var(--orange);flex:none}
+.tile button{width:100%;margin-top:14px}
+.section#cards .tile:nth-child(3){border:2px solid #f47718;background:linear-gradient(145deg,#fffaf4,#fff);box-shadow:0 12px 28px #f4771820}
+.section#cards .tile:nth-child(3) .card-head .ico{background:#fff0d1}
+.hot-tag{position:absolute;right:15px;top:15px;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#ffd76a,#ffb73f);color:#7d390d;display:grid;place-items:center;font-size:12px;font-weight:800;text-align:center;line-height:1.2}
+.deal-panel{margin-top:17px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.deal-panel .deal-title{display:flex;gap:12px;align-items:center}
+.deal-panel .deal-title .ico{width:44px;height:44px;border-radius:14px;background:#fff1e4;display:grid;place-items:center;font-size:20px}
+.deal-panel select{border:1px solid #e7ebef;border-radius:11px;padding:11px 14px;background:#fbfcfd}
+.deal-after{margin-left:auto;font-size:18px;color:var(--muted)}
+.deal-after b{font-size:24px;color:var(--orange)}
+.pay-row{margin-top:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.pay-opt{display:flex;align-items:center;gap:10px;border:1.5px solid #e7ebef;border-radius:13px;padding:12px 18px;background:#fbfcfd;min-width:170px}
+.pay-opt.checked{border-color:var(--green);background:#f2faf5}
+.pay-opt .mark{margin-left:auto;width:20px;height:20px;border-radius:50%;border:1.5px solid #cfd5dc;display:grid;place-items:center;font-size:12px;color:#fff}
+.pay-opt.checked .mark{background:var(--green);border-color:var(--green)}
+.buy-bar{margin-top:18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.buy-bar label{display:flex;align-items:center;gap:8px;color:#414852}
+.buy-bar .buy-btn{margin-left:auto;background:#20242a;box-shadow:0 8px 20px #20242a30;padding:14px 26px;font-size:16px}
+.slogan{color:var(--muted);font-style:italic}
+.slogan b{color:var(--orange)}
+
+/* ===== 会员卡选择与下拉交互 ===== */
+.section#cards .cards .tile{cursor:pointer;transition:border-color .18s,box-shadow .18s,background .18s}
+.section#cards .cards .tile:hover{border-color:#f6c08a}
+.section#cards .cards .tile.selected{border:2px solid #f47718;background:linear-gradient(145deg,#fff6ec,#fff);box-shadow:0 14px 34px #f4771830}
+.section#cards .cards .tile.selected .card-head .ico{background:#ffe6c7}
+.tile button.solid{background:linear-gradient(135deg,#f47718,#f65b0b);color:#fff}
+.dropdown-wrap{position:relative;cursor:pointer}
+.dropdown-wrap:hover{border-color:#f6a04c}
+.dropdown-menu{position:absolute;top:calc(100% + 8px);left:0;min-width:100%;background:#fff;border:1px solid #edf0f2;border-radius:12px;box-shadow:0 12px 30px rgba(32,40,48,.16);padding:6px;display:none;z-index:60}
+.dropdown-wrap.open .dropdown-menu{display:block}
+.dd-item{padding:9px 12px;border-radius:9px;font-size:13px;color:#414852;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.dd-item:hover{background:#fff5e9;color:#c45b12}
+.dd-item.active{background:#fff1e4;color:#c45b12;font-weight:700}
+.dd-item .tick{margin-left:auto;color:#f47718;font-weight:800;display:none}
+.dd-item.active .tick{display:inline}
+.msg-icon{cursor:pointer}
+
+/* ===== 视图2：会员训练安排页 ===== */
+.member-nav{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #edf0f2;border-radius:20px;padding:14px 22px;box-shadow:var(--shadow);margin-bottom:22px}
+.member-nav .brand{padding:0;font-size:17px}
+.member-nav .brand .logo{width:36px;height:36px;font-size:20px}
+.store-tag{display:flex;align-items:center;gap:6px;font-weight:700;color:#333}
+.store-tag .arrow{color:var(--muted)}
+.chip{display:flex;align-items:center;gap:6px;background:#fff3e7;color:#c45b12;padding:8px 13px;border-radius:30px;font-size:12px;font-weight:700}
+.project-select{margin-left:auto;border:1px solid #e7ebef;border-radius:13px;padding:11px 16px;background:#fbfcfd;font-weight:700;min-width:190px;display:flex;justify-content:space-between;align-items:center}
+.two-col{display:grid;grid-template-columns:1.55fr 1fr;gap:17px}
+.day-row{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin:6px 0 18px}
+.day{border:1px solid #e7ebef;border-radius:14px;padding:11px 6px;text-align:center;background:#fbfcfd;color:#414852;font-weight:700}
+.day small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
+.day.active{background:linear-gradient(135deg,var(--orange),#f65b0b);color:#fff;border-color:transparent;box-shadow:0 8px 18px #f4771835}
+.day.active small{color:#ffe7d6}
+.equip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.equip{border:1px solid #edf0f2;border-radius:16px;padding:16px;background:#fff}
+.equip .eq-head{display:flex;align-items:center;gap:10px;font-weight:800;margin-bottom:10px}
+.equip .eq-head .ico{width:38px;height:38px;border-radius:12px;background:#fff3e7;display:grid;place-items:center;font-size:18px}
+.equip .tag{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:#fff1e4;color:#c45b12;margin-left:auto}
+.slot{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;color:#414852}
+.slot b{color:var(--orange)}
+.slot.full{color:#9aa1aa}
+.slot.full b{color:#9aa1aa}
+.equip .eq-actions{display:flex;align-items:center;gap:10px;margin-top:12px}
+.equip .eq-actions button{padding:9px 16px}
+.equip .tip{font-size:12px;color:var(--muted)}
+.coach-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin-top:6px}
+.coach-card{border:1px solid #edf0f2;border-radius:16px;padding:16px;background:#fff}
+.coach-card .c-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.coach-card .avatar{width:52px;height:52px}
+.coach-card h4{margin:0;font-size:15px}
+.coach-card .tags{margin-top:3px;display:flex;gap:6px}
+.coach-card .tags span{font-size:10px;background:#f2f4f7;color:#515963;padding:3px 9px;border-radius:20px}
+.star{color:var(--gold);font-weight:800}
+.rec-item{display:flex;gap:13px;align-items:center;padding:13px 0;border-bottom:1px solid #f0f2f4}
+.rec-item:last-child{border:0}
+.rec-item .ico{width:46px;height:46px;border-radius:14px;background:#fff3e7;display:grid;place-items:center;font-size:20px;flex:none}
+.rec-item h4{margin:0 0 4px;font-size:14px}
+.rec-item .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.rec-item .meta span{background:#f2f4f7;padding:3px 9px;border-radius:20px}
+.rec-item .arrow{margin-left:auto;color:#c2c7ce;font-size:18px}
+.side-panel{display:flex;flex-direction:column;gap:17px}
+.double-bar{display:flex;gap:6px;align-items:end;height:150px;padding:10px 4px}
+.double-bar .col{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+.double-bar .bars{display:flex;gap:3px;justify-content:center;align-items:end;height:120px}
+.double-bar .bars i{width:10px;border-radius:4px 4px 2px 2px}
+.legend{display:flex;gap:16px;justify-content:flex-end;font-size:12px;color:var(--muted);margin-bottom:10px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+
+/* ===== 视图3：教练工作台（顶部白导航） ===== */
+.coach-nav{display:flex;align-items:center;gap:26px;background:#fff;border:1px solid #edf0f2;border-radius:20px;padding:14px 22px;box-shadow:var(--shadow);margin-bottom:22px}
+.coach-nav .brand{padding:0;font-size:17px}
+.coach-nav .brand .logo{width:36px;height:36px;font-size:20px}
+.nav-links{display:flex;gap:22px;margin:0 auto}
+.nav-links button{background:transparent;color:#414852;box-shadow:none;padding:8px 4;font-weight:700;border-bottom:2px solid transparent;border-radius:0}
+.nav-links button.active{color:var(--orange);border-bottom-color:var(--orange)}
+.coach-hero{background:linear-gradient(120deg,#fff,#fff5e9);border:1px solid #ffe0c3;border-radius:18px;padding:20px;display:flex;gap:18px;align-items:center}
+.coach-hero .avatar{width:66px;height:66px;font-size:24px}
+.coach-hero h2{font-size:21px;margin:0 0 5px}
+.coach-hero p{margin:6px 0 0}
+.hero-img{border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#3a3f47,#20242a);color:#fff;display:flex;align-items:center;padding:0 26px;min-height:150px;position:relative}
+.hero-img h3{font-size:26px;line-height:1.3;margin:0}
+.hero-img .fight{color:var(--gold);font-style:italic;font-weight:800}
+.hero-img .circle{position:absolute;right:22px;bottom:22px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#ffb43e,#f15c10);display:grid;place-items:center}
+.coach-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:17px}
+.outline{margin-top:16px}
+
+/* ===== 视图4：管理员数据看板 ===== */
+.admin-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}
+.admin-head h1{font-size:27px;font-weight:900;margin:0 0 4px}
+.line-chart{position:relative;height:230px;padding:10px 0}
+.line-chart svg{width:100%;height:100%}
+.rank-row{display:flex;align-items:center;gap:10px;padding:9px 0}
+.rank-no{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff}
+.rank-row .rname{width:86px;font-size:13px}
+.rank-row .bar{flex:1;margin:0}
+.rank-row .rval{width:44px;text-align:right;font-weight:700}
+.foot-band{margin-top:18px;background:#fff;border:1px solid #edf0f2;border-radius:18px;padding:22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+.foot-band .f-item{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px}
+.foot-band .f-item .ico{font-size:20px}
+
+/* 通用小工具 */
+.muted{color:var(--muted)}
+.right{float:right}
+.stat-foot{margin-top:10px;font-size:12px;color:var(--muted)}
+
+@media(max-width:1100px){
+  .side{width:205px}.main{margin-left:205px;width:calc(100% - 205px);padding:22px}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .two-col,.coach-layout,.layout{grid-template-columns:1fr}
+  .equip-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:680px){
+  .side{position:static;width:100%;height:auto;border-right:0;border-bottom:1px solid #333;padding:15px 12px}
+  .brand{padding:0 8px 13px}.shell{display:block}.sidefoot{display:none}
+  .nav{display:flex;overflow:auto;gap:5px}.nav button{white-space:nowrap;width:auto;padding:10px 12px}.navlabel{display:none}
+  .main{margin:0;width:100%;padding:16px}.profile{display:none}
+  .grid{gap:9px}.metric{padding:13px}.metric strong{font-size:22px}
+  .cards,.coach-grid{grid-template-columns:1fr}.equip-grid{grid-template-columns:1fr}
+  .table{font-size:12px}.table th,.table td{padding:9px 7px}
+  .member-topbar,.member-nav,.coach-nav{flex-wrap:wrap}.topbar-right{margin-left:0}
+  .day-row{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== 管理员数据看板（深色侧边栏） ===================== -->
+<div class="shell" id="adminShell">
+  <aside class="side">
+    <div class="brand"><div class="logo">🔥</div><div>FitLife<div class="muted" style="font-size:11px;font-weight:500">健身俱乐部管理系统</div></div></div>
+    <div class="navlabel">工作空间 · WORKSPACE</div>
+    <nav class="nav" id="nav">
+      <button data-page="members"><span>👤</span>会员信息管理</button>
+      <button data-page="coaches"><span>🧑‍🏫</span>教练管理</button>
+      <button data-page="cards"><span>▣</span>会员卡管理</button>
+      <button data-page="pay"><span>🧾</span>缴费管理</button>
+      <button data-page="classes"><span>◈</span>健身项目管理</button>
+      <button data-page="equipment"><span>🏋</span>健身器械管理</button>
+      <button data-page="venue"><span>🏟</span>场地管理</button>
+      <button data-page="home" class="active"><span>📊</span>数据看板</button>
+      <button data-page="booking"><span>📅</span>会员训练安排</button>
+      <button data-page="coach"><span>▤</span>教练工作台</button>
+      <button data-page="gate"><span>⇥</span>智能闸机</button>
+      <button data-page="ai"><span>✧</span>AI 健身顾问</button>
+    </nav>
+    <div class="sidefoot">运动<br>让生活更美好</div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div>
+        <div class="h1" id="pagetitle">数据看板</div>
+        <div class="sub" id="pagesub">用数据驱动俱乐部更好的发展</div>
+      </div>
+      <div class="profile"><div class="avatar">管</div><div><b>管理员</b><div class="sub" style="font-size:11px">超级管理员</div></div></div>
+    </header>
+
+    <!-- 视图：数据看板 -->
+    <section class="section active" id="home">
+      <div class="grid">
+        <div class="metric"><small>会员总数</small><strong>1,286</strong><em>↑ 较上期 +12%</em></div>
+        <div class="metric"><small>今日出勤</small><strong>128</strong><em>↑ 较上期 +8%</em></div>
+        <div class="metric"><small>本月收入</small><strong>¥86,400</strong><em>↑ 较上期 +15%</em></div>
+        <div class="metric"><small>器械使用率</small><strong>72%</strong><em>↑ 较上期 +6%</em></div>
+      </div>
+
+      <div class="layout" style="grid-template-columns:1.55fr 1fr">
+        <div class="panel">
+          <h3>会员出勤率趋势 <span class="sub right" style="font-size:11px;font-weight:500">近 12 周 ▾</span></h3>
+          <div class="line-chart">
+            <svg viewBox="0 0 600 220" preserveAspectRatio="none">
+              <g stroke="#eef1f4" stroke-width="1">
+                <line x1="0" y1="40" x2="600" y2="40"/><line x1="0" y1="90" x2="600" y2="90"/>
+                <line x1="0" y1="140" x2="600" y2="140"/><line x1="0" y1="190" x2="600" y2="190"/>
+              </g>
+              <path d="M20,170 L70,150 L120,110 L170,115 L220,145 L270,115 L320,100 L370,110 L420,95 L470,80 L520,75 L570,70 L570,210 L20,210 Z" fill="#f4771814"/>
+              <path d="M20,170 L70,150 L120,110 L170,115 L220,145 L270,115 L320,100 L370,110 L420,95 L470,80 L520,75 L570,70" fill="none" stroke="#f47718" stroke-width="2.5"/>
+              <g fill="#fff" stroke="#f47718" stroke-width="2">
+                <circle cx="20" cy="170" r="5"/><circle cx="70" cy="150" r="5"/><circle cx="120" cy="110" r="5"/>
+                <circle cx="170" cy="115" r="5"/><circle cx="220" cy="145" r="5"/><circle cx="270" cy="115" r="5"/>
+                <circle cx="320" cy="100" r="5"/><circle cx="370" cy="110" r="5"/><circle cx="420" cy="95" r="5"/>
+                <circle cx="470" cy="80" r="5"/><circle cx="520" cy="75" r="5"/><circle cx="570" cy="70" r="5"/>
+              </g>
+            </svg>
+          </div>
+          <div class="legend" style="justify-content:center"><span><i style="background:#f47718"></i>出勤率</span></div>
+        </div>
+
+        <div class="side-panel">
+          <div class="panel">
+            <h3>热门课程 / 器械排行榜 <span class="sub right" style="font-size:11px;font-weight:500">本月 ▾</span></h3>
+            <div class="rank-row"><span class="rank-no" style="background:#f47718">1</span><span class="rname">动感单车</span><div class="bar"><i style="width:95%"></i></div><span class="rval">286</span></div>
+            <div class="rank-row"><span class="rank-no" style="background:#ff9b32">2</span><span class="rname">跑步机</span><div class="bar"><i style="width:82%"></i></div><span class="rval">245</span></div>
+            <div class="rank-row"><span class="rank-no" style="background:#ffb75e">3</span><span class="rname">私教增肌</span><div class="bar"><i style="width:66%"></i></div><span class="rval">198</span></div>
+            <div class="rank-row"><span class="rank-no" style="background:#c2c7ce">4</span><span class="rname">瑜伽课</span><div class="bar"><i style="width:58%"></i></div><span class="rval">176</span></div>
+            <div class="rank-row"><span class="rank-no" style="background:#c2c7ce">5</span><span class="rname">史密斯架</span><div class="bar"><i style="width:44%"></i></div><span class="rval">134</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layout" style="grid-template-columns:1.55fr 1fr;margin-top:17px">
+        <div class="panel">
+          <h3>俱乐部收支趋势 <span class="sub right" style="font-size:11px;font-weight:500">近 6 个月 ▾</span></h3>
+          <div class="line-chart" style="height:180px">
+            <svg viewBox="0 0 600 180" preserveAspectRatio="none">
+              <g stroke="#eef1f4" stroke-width="1">
+                <line x1="0" y1="30" x2="600" y2="30"/><line x1="0" y1="70" x2="600" y2="70"/>
+                <line x1="0" y1="110" x2="600" y2="110"/><line x1="0" y1="150" x2="600" y2="150"/>
+              </g>
+              <path d="M30,120 L130,105 L230,95 L330,80 L430,65 L550,45" fill="none" stroke="#f47718" stroke-width="2.5"/>
+              <path d="M30,140 L130,132 L230,125 L330,118 L430,108 L550,95" fill="none" stroke="#9aa1aa" stroke-width="2.5"/>
+              <g fill="#fff" stroke="#f47718" stroke-width="2">
+                <circle cx="30" cy="120" r="5"/><circle cx="130" cy="105" r="5"/><circle cx="230" cy="95" r="5"/>
+                <circle cx="330" cy="80" r="5"/><circle cx="430" cy="65" r="5"/><circle cx="550" cy="45" r="5"/>
+              </g>
+              <g fill="#fff" stroke="#9aa1aa" stroke-width="2">
+                <circle cx="30" cy="140" r="5"/><circle cx="130" cy="132" r="5"/><circle cx="230" cy="125" r="5"/>
+                <circle cx="330" cy="118" r="5"/><circle cx="430" cy="108" r="5"/><circle cx="550" cy="95" r="5"/>
+              </g>
+            </svg>
+          </div>
+          <div class="legend" style="justify-content:center"><span><i style="background:#f47718"></i>收入(元)</span><span><i style="background:#9aa1aa"></i>支出(元)</span></div>
+        </div>
+        <div class="panel">
+          <h3>本月概览</h3>
+          <div class="rowline"><span>新增会员</span><b>36 <em style="color:var(--green)">↑20%</em></b></div>
+          <div class="rowline"><span>会员卡销售</span><b>28 <em style="color:var(--green)">↑12%</em></b></div>
+          <div class="rowline"><span>私教课收入</span><b>¥28,600 <em style="color:var(--green)">↑18%</em></b></div>
+          <div class="rowline"><span>器械维护</span><b>5 <em style="color:var(--red)">↓14%</em></b></div>
+        </div>
+      </div>
+
+      <div class="foot-band">
+        <div class="f-item"><span class="ico">🧘</span><div><b style="color:var(--ink)">更健康、更积极的生活方式</b></div></div>
+        <div class="f-item">专业 · 贴心 · 陪伴，每一次训练都是更好的自己</div>
+        <div class="f-item"><span class="ico">🏋</span>专业指导</div>
+        <div class="f-item"><span class="ico">❤️</span>科学训练</div>
+        <div class="f-item"><span class="ico">👤</span>健康生活</div>
+      </div>
+    </section>
+
+    <!-- 视图：会员管理 -->
+    <section class="section" id="members">
+      <div class="panel">
+        <h3>会员档案 <button class="light right" onclick="toast('演示：已打开新增会员表单')">＋ 新增会员</button></h3>
+        <table class="table">
+          <thead><tr><th>会员</th><th>会员编号</th><th>会员卡</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td>林女士</td><td>MB10028</td><td>年卡 · 至 2027/08/20</td><td><span class="pill ok">有效</span></td><td><button class="light" onclick="toast('已打开会员详情')">详情</button></td></tr>
+            <tr><td>陈先生</td><td>MB10029</td><td>次卡 · 剩余 6 次</td><td><span class="pill ok">有效</span></td><td><button class="light" onclick="toast('已打开会员详情')">详情</button></td></tr>
+            <tr><td>周女士</td><td>MB10030</td><td>月卡 · 已过期</td><td><span class="pill no">过期</span></td><td><button class="light" onclick="toast('已打开会员详情')">详情</button></td></tr>
+            <tr><td>吴先生</td><td>MB10031</td><td>季卡 · 至 2027/03/11</td><td><span class="pill ok">有效</span></td><td><button class="light" onclick="toast('已打开会员详情')">详情</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 视图：教练管理 -->
+    <section class="section" id="coaches">
+      <div class="cards">
+        <div class="tile"><div class="avatar">李</div><h3>李教练</h3><p>力量训练 · 增肌塑形</p><span class="pill ok">在职</span><div class="stat-foot">评分 4.9 · 学员 86 人</div></div>
+        <div class="tile"><div class="avatar">王</div><h3>王教练</h3><p>瑜伽 · 柔韧提升</p><span class="pill ok">在职</span><div class="stat-foot">评分 4.8 · 学员 72 人</div></div>
+        <div class="tile"><div class="avatar">赵</div><h3>赵教练</h3><p>体能训练 · 减脂</p><span class="pill ok">在职</span><div class="stat-foot">评分 4.7 · 学员 64 人</div></div>
+      </div>
+    </section>
+
+    <!-- 视图：缴费管理 / 项目 / 器械 / 场地 占位 -->
+    <section class="section" id="pay">
+      <div class="panel"><h3>缴费记录</h3>
+        <table class="table">
+          <thead><tr><th>订单号</th><th>会员</th><th>卡种</th><th>金额</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>ORD2026123001</td><td>林女士</td><td>年卡</td><td>¥2,999</td><td><span class="pill ok">已支付</span></td></tr>
+            <tr><td>ORD2026123002</td><td>陈先生</td><td>次卡</td><td>¥199</td><td><span class="pill ok">已支付</span></td></tr>
+            <tr><td>ORD2026122908</td><td>周女士</td><td>月卡续费</td><td>¥399</td><td><span class="pill">待支付</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="section" id="classes">
+      <div class="cards">
+        <div class="tile"><h3>力量塑形</h3><p>难度：中级 · 60 分钟 · 容量 12 人</p><div class="price">¥99</div><button onclick="toast('预约请求已提交（演示）')">预约项目</button></div>
+        <div class="tile"><h3>瑜伽舒展</h3><p>难度：初级 · 50 分钟 · 容量 16 人</p><div class="price">¥69</div><button onclick="toast('预约请求已提交（演示）')">预约项目</button></div>
+        <div class="tile"><h3>燃脂单车</h3><p>难度：中高级 · 45 分钟 · 容量 10 人</p><div class="price">¥79</div><button onclick="toast('预约请求已提交（演示）')">预约项目</button></div>
+      </div>
+    </section>
+    <section class="section" id="equipment">
+      <div class="panel"><h3>器械台账</h3>
+        <table class="table">
+          <thead><tr><th>编号</th><th>器械名称</th><th>区域</th><th>状态</th><th>上次维护</th></tr></thead>
+          <tbody>
+            <tr><td>A-01</td><td>跑步机</td><td>有氧区</td><td><span class="pill ok">正常</span></td><td>2026-12-18</td></tr>
+            <tr><td>B-03</td><td>史密斯架</td><td>力量区</td><td><span class="pill ok">正常</span></td><td>2026-12-20</td></tr>
+            <tr><td>C-02</td><td>椭圆机</td><td>有氧区</td><td><span class="pill no">待检修</span></td><td>2026-12-10</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="section" id="venue">
+      <div class="panel"><h3>场地管理</h3>
+        <div class="rowline"><span>团课教室 A</span><b>容量 20 人 · <span class="pill ok">空闲</span></b></div>
+        <div class="rowline"><span>瑜伽室 B</span><b>容量 16 人 · <span class="pill">使用中</span></b></div>
+        <div class="rowline"><span>私教区 C</span><b>容量 8 人 · <span class="pill ok">空闲</span></b></div>
+      </div>
+    </section>
+
+    <!-- ===================== 视图：会员购卡页 ===================== -->
+    <section class="section" id="cards">
+      <div class="member-topbar">
+        <div class="brand"><div class="logo">🔥</div><div>FIT LIFE<div class="muted" style="font-size:11px;font-weight:500">健身俱乐部</div></div></div>
+        <div class="topbar-select dropdown-wrap" onclick="toggleDropdown(event,this)">
+          <span>👤 账号切换（当前账号：<b id="curAccount">138****5678</b>）▾</span>
+          <div class="dropdown-menu">
+            <div class="dd-item active" onclick="switchAccount(event,'138****5678','张教练',this)">138****5678 · 张教练<span class="tick">✓</span></div>
+            <div class="dd-item" onclick="switchAccount(event,'139****1234','李教练',this)">139****1234 · 李教练<span class="tick"></span></div>
+            <div class="dd-item" onclick="switchAccount(event,'137****8888','王会员',this)">137****8888 · 王会员<span class="tick"></span></div>
+          </div>
+        </div>
+        <div class="topbar-select dropdown-wrap" onclick="toggleDropdown(event,this)">
+          <span>▣ 会员类型 <b id="curType">全部</b> ▾</span>
+          <div class="dropdown-menu">
+            <div class="dd-item active" onclick="pickType(event,'全部',this)">全部<span class="tick">✓</span></div>
+            <div class="dd-item" onclick="pickType(event,'次卡',this)">次卡<span class="tick"></span></div>
+            <div class="dd-item" onclick="pickType(event,'月卡',this)">月卡<span class="tick"></span></div>
+            <div class="dd-item" onclick="pickType(event,'年卡',this)">年卡<span class="tick"></span></div>
+          </div>
+        </div>
+        <div class="topbar-select dropdown-wrap" onclick="toggleDropdown(event,this)">
+          <span>🛡 权益筛选 <b id="curBenefit">不限次</b> ▾</span>
+          <div class="dropdown-menu">
+            <div class="dd-item active" onclick="pickBenefit(event,'不限次',this)">不限次入场<span class="tick">✓</span></div>
+            <div class="dd-item" onclick="pickBenefit(event,'私教',this)">私教体验<span class="tick"></span></div>
+            <div class="dd-item" onclick="pickBenefit(event,'储物柜',this)">储物柜<span class="tick"></span></div>
+          </div>
+        </div>
+        <div class="topbar-right"><span class="msg-icon" onclick="toast('暂无新消息（演示）')">🔔 消息</span><div class="profile dropdown-wrap" onclick="toggleDropdown(event,this)"><div class="avatar" id="avatarChar">张</div><div><b id="coachName">您好，张教练</b> ▾</div><div class="dropdown-menu" style="left:auto;right:0;min-width:150px"><div class="dd-item" onclick="demoAction(event,'个人中心')">👤 个人中心</div><div class="dd-item" onclick="demoAction(event,'退出登录')">↪ 退出登录</div></div></div></div>
+      </div>
+
+      <div class="hero-title">
+        <div>
+          <h2>选择适合自己的<br>健身会员卡 <em>FIT LIFE ⚡</em></h2>
+          <div class="sub">更灵活的选择，让健康触手可及</div>
+        </div>
+        <div class="sub" style="text-align:right;font-style:italic">STRONGER<br>一起变强 →</div>
+      </div>
+
+      <div class="cards">
+        <div class="tile">
+          <div class="card-head"><div class="ico">🏢</div><div><h3>次卡</h3><p>按次训练，灵活自由</p></div></div>
+          <div class="price-row">¥<b>199</b> <small>/ 10 次</small></div>
+          <div class="perk"><i></i>单次入场</div>
+          <div class="perk"><i></i>淋浴寄存</div>
+          <div class="perk"><i></i>有效期 3 个月</div>
+          <button class="light" data-plan="次卡" data-label="选择次卡" onclick="selectPlan(this,event)">选择次卡</button>
+        </div>
+        <div class="tile">
+          <div class="card-head"><div class="ico">👑</div><div><h3>月卡</h3><p>高频训练，进阶提升</p></div></div>
+          <div class="price-row">¥<b>399</b> <small>/ 月</small></div>
+          <div class="perk"><i></i>不限次入场</div>
+          <div class="perk"><i></i>淋浴寄存</div>
+          <div class="perk"><i></i>VIP 区每周 2 次</div>
+          <button class="light" data-plan="月卡" data-label="选择月卡" onclick="selectPlan(this,event)">选择月卡</button>
+        </div>
+        <div class="tile">
+          <div class="hot-tag">人气<br>推荐</div>
+          <div class="card-head"><div class="ico">🏆</div><div><h3>年卡 <span class="pill" style="font-size:10px">超值之选 ★</span></h3><p>全年畅练，专属礼遇</p></div></div>
+          <div class="price-row">¥<b>2,999</b> <small>/ 年</small></div>
+          <div class="perk"><i></i>不限次入场 &nbsp;·&nbsp; 私教体验 3 次</div>
+          <div class="perk"><i></i>免费体测 &nbsp;·&nbsp; VIP 区不限次</div>
+          <div class="perk"><i></i>专属储物柜</div>
+          <button data-plan="年卡" data-label="选择年卡" onclick="selectPlan(this,event)">选择年卡</button>
+        </div>
+      </div>
+
+      <div class="panel deal-panel">
+        <div class="deal-title"><div class="ico">🎟</div><div><b>优惠</b><div class="sub" style="font-size:12px">选择优惠券享受更多优惠</div></div></div>
+        <select onchange="toast('优惠券已切换：'+this.value)"><option>🎫 新人立减 ¥100</option><option>会员续费 9 折</option><option>私教体验优惠券</option></select>
+        <span class="sub">更多优惠 ›</span>
+        <div class="deal-after">优惠后约 <b>¥2,899</b> / 年</div>
+      </div>
+
+      <div class="panel pay-row">
+        <div><b>支付方式</b><div class="sub" style="font-size:12px">安全便捷，多种选择</div></div>
+        <div class="pay-opt checked" onclick="pickPay(this)"><span style="color:var(--green)">💬</span> 微信支付 <span class="mark">✓</span></div>
+        <div class="pay-opt" onclick="pickPay(this)"><span style="color:var(--blue)">支</span> 支付宝 <span class="mark"></span></div>
+        <div class="pay-opt" onclick="pickPay(this)"><span style="color:#333">💳</span> 银行卡 <span class="mark"></span></div>
+      </div>
+
+      <div class="panel buy-bar">
+        <label><input type="checkbox" id="agree"> 已阅读并同意《会员服务协议》</label>
+        <button class="buy-btn" onclick="buyNow()">🛒 立即购买 →</button>
+        <span class="slogan">让更好的自己，从这一刻开始 <b>FIT LIFE</b></span>
+      </div>
+    </section>
+
+    <!-- ===================== 视图：会员训练安排 ===================== -->
+    <section class="section" id="booking">
+      <div class="member-nav">
+        <div class="brand"><div class="logo">🔥</div><div>FitLife 健身俱乐部<div class="muted" style="font-size:11px;font-weight:500">更好的自己 · 从这里开始</div></div></div>
+        <div class="store-tag">📍 中心广场店 · 和平区 <span class="arrow">›</span></div>
+        <div class="chip">💧 免费饮水</div>
+        <div class="chip">🚗 停车优惠</div>
+        <div class="project-select">🎚 全部项目 ▾</div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="panel">
+            <h3>📅 训练安排 <span class="sub" style="font-size:11px;font-weight:500">选择日期与时段，预约你的训练</span></h3>
+            <div class="day-row">
+              <div class="day">周一<small>4/21</small></div>
+              <div class="day active">周二<small>4/22</small></div>
+              <div class="day">周三<small>4/23</small></div>
+              <div class="day">周四<small>4/24</small></div>
+              <div class="day">周五<small>4/25</small></div>
+              <div class="day">周六<small>4/26</small></div>
+              <div class="day">周日<small>4/27</small></div>
+            </div>
+
+            <h3 style="margin:6px 0 12px">🏋 器械预约 <span class="sub" style="font-size:11px;font-weight:500">选择器械与时段，开始训练</span></h3>
+            <div class="equip-grid">
+              <div class="equip">
+                <div class="eq-head"><div class="ico">🏃</div>跑步机 A-01<span class="tag">热门</span></div>
+                <div class="slot">08:00 - 09:00 <b>剩余 2 个名额</b></div>
+                <div class="slot">10:00 - 11:00 <b>剩余 1 个名额</b></div>
+                <div class="slot">14:00 - 15:00 <b>剩余 3 个名额</b></div>
+                <div class="eq-actions"><button onclick="toast('跑步机 A-01 预约请求已提交（演示）')">去预约 →</button><span class="tip">ⓘ 跳转预约器材</span></div>
+              </div>
+              <div class="equip">
+                <div class="eq-head"><div class="ico">🏗</div>史密斯架 B-03<span class="tag">力量训练</span></div>
+                <div class="slot">09:00 - 10:00 <b>剩余 1 个名额</b></div>
+                <div class="slot">11:00 - 12:00 <b>剩余 2 个名额</b></div>
+                <div class="slot full">15:00 - 16:00 <b>已约满</b></div>
+                <div class="eq-actions"><button onclick="toast('史密斯架 B-03 预约请求已提交（演示）')">去预约 →</button><span class="tip">ⓘ 跳转预约器材</span></div>
+              </div>
+              <div class="equip">
+                <div class="eq-head"><div class="ico">🚲</div>椭圆机 C-02<span class="tag">有氧燃脂</span></div>
+                <div class="slot">08:00 - 09:00 <b>剩余 3 个名额</b></div>
+                <div class="slot">10:00 - 11:00 <b>剩余 2 个名额</b></div>
+                <div class="slot">16:00 - 17:00 <b>剩余 1 个名额</b></div>
+                <div class="eq-actions"><button onclick="toast('椭圆机 C-02 预约请求已提交（演示）')">去预约 →</button><span class="tip">ⓘ 跳转预约器材</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:17px">
+            <h3>🧑‍🏫 私教课程 <span class="sub" style="font-size:11px;font-weight:500">专业教练，定制你的训练计划</span></h3>
+            <div class="coach-grid">
+              <div class="coach-card">
+                <div class="c-head"><div class="avatar">王</div><div><h4>私教 王教练 · 增肌</h4><div class="tags"><span>增肌</span><span>力量训练</span></div></div></div>
+                <div class="star">★ 4.9</div>
+                <div class="slot">09:00 - 10:00 <b>剩余 1 个名额</b></div>
+                <div class="slot">13:00 - 14:00 <b>剩余 2 个名额</b></div>
+                <div class="slot">17:00 - 18:00 <b>剩余 1 个名额</b></div>
+                <div class="eq-actions"><button onclick="toast('王教练私教课预约请求已提交（演示）')">去预约 →</button></div>
+              </div>
+              <div class="coach-card">
+                <div class="c-head"><div class="avatar">李</div><div><h4>私教 李教练 · 瑜伽</h4><div class="tags"><span>瑜伽</span><span>拉伸放松</span></div></div></div>
+                <div class="star">★ 4.8</div>
+                <div class="slot">10:00 - 11:00 <b>剩余 2 个名额</b></div>
+                <div class="slot">14:00 - 15:00 <b>剩余 1 个名额</b></div>
+                <div class="slot full">18:00 - 19:00 <b>已约满</b></div>
+                <div class="eq-actions"><button class="light" onclick="toast('该时段已约满（演示）')">⏱ 已约满</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-panel">
+          <div class="panel">
+            <h3>📊 一周训练时长 / 消耗 <span class="sub right" style="font-size:11px;font-weight:500">本周 ▾</span></h3>
+            <div class="legend"><span><i style="background:#f47718"></i>训练时长(分钟)</span><span><i style="background:#ffc34d"></i>消耗(千卡)</span></div>
+            <div class="double-bar">
+              <div class="col"><div class="bars"><i style="height:50%;background:#f47718"></i><i style="height:60%;background:#ffc34d"></i></div>60 / 320<br>4/21 周一</div>
+              <div class="col"><div class="bars"><i style="height:75%;background:#f47718"></i><i style="height:85%;background:#ffc34d"></i></div>90 / 480<br>4/22 周二</div>
+              <div class="col"><div class="bars"><i style="height:38%;background:#f47718"></i><i style="height:50%;background:#ffc34d"></i></div>45 / 280<br>4/23 周三</div>
+              <div class="col"><div class="bars"><i style="height:95%;background:#f47718"></i><i style="height:100%;background:#ffc34d"></i></div>120 / 620<br>4/24 周四</div>
+              <div class="col"><div class="bars"><i style="height:62%;background:#f47718"></i><i style="height:55%;background:#ffc34d"></i></div>75 / 400<br>4/25 周五</div>
+              <div class="col"><div class="bars"><i style="height:50%;background:#f47718"></i><i style="height:48%;background:#ffc34d"></i></div>60 / 310<br>4/26 周六</div>
+              <div class="col"><div class="bars"><i style="height:25%;background:#f47718"></i><i style="height:30%;background:#ffc34d"></i></div>30 / 150<br>4/27 周日</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>👍 推荐课程组合 <span class="sub right" style="font-size:11px;font-weight:500">更多 ›</span></h3>
+            <div class="rec-item"><div class="ico">👟</div><div><h4>减脂组合：有氧 40 分钟 + 核心训练</h4><div class="meta"><span>高效燃脂</span><span>科学配比</span><span>⏱ 40 分钟</span></div></div><span class="arrow">›</span></div>
+            <div class="rec-item"><div class="ico">🏋</div><div><h4>增肌组合：胸背分化训练</h4><div class="meta"><span>力量提升</span><span>增肌塑形</span><span>⏱ 60 分钟</span></div></div><span class="arrow">›</span></div>
+            <div class="rec-item"><div class="ico">🪷</div><div><h4>塑形组合：瑜伽 + 拉伸</h4><div class="meta"><span>柔韧性</span><span>身心放松</span><span>⏱ 50 分钟</span></div></div><span class="arrow">›</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="notice" style="text-align:center;margin-top:18px">坚持运动 · 遇见更好的自己 🏃 <span style="color:var(--orange);font-weight:800">运动，让生活更美好</span></div>
+    </section>
+
+    <!-- ===================== 视图：教练工作台 ===================== -->
+    <section class="section" id="coach">
+      <div class="coach-nav">
+        <div class="brand"><div class="logo">🏋</div><div>FitLife 健身俱乐部<div class="muted" style="font-size:11px;font-weight:500">更好的自己，从这里开始</div></div></div>
+        <div class="nav-links">
+          <button class="active">工作台</button><button onclick="toast('演示：切换到学员管理')">学员管理</button>
+          <button onclick="toast('演示：切换到课程管理')">课程管理</button><button onclick="go('home')">数据统计</button>
+          <button onclick="toast('演示：消息中心（3 条未读）')">消息中心 ³</button>
+        </div>
+        <div class="profile"><span>💬</span><span>🔔</span><div class="avatar">王</div><div><b>王教练</b><div class="pill" style="font-size:10px">💪 增肌训练</div></div></div>
+      </div>
+
+      <div class="layout" style="grid-template-columns:1.4fr .6fr;margin-bottom:16px">
+        <div class="coach-hero">
+          <div class="avatar">王</div>
+          <div><h2>王教练</h2><span class="pill">增肌训练</span><p class="sub">专注力量训练与体态提升</p></div>
+        </div>
+        <div class="hero-img">
+          <div><h3>坚持训练<br>遇见更好的自己</h3><div class="fight">Fight!</div></div>
+          <div class="circle">→</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="metric"><small>今日预约</small><strong>6</strong><em>较昨日 +2</em></div>
+        <div class="metric"><small>在册学员</small><strong>32</strong><em>较昨日 +3</em></div>
+        <div class="metric"><small>本周课时</small><strong>14</strong><em>较上月 +2</em></div>
+        <div class="metric"><small>平均评分</small><strong>4.8</strong><em>较上月 +0.2</em></div>
+      </div>
+
+      <div class="coach-layout">
+        <div class="panel">
+          <h3>📅 今日学员预约时间表 <span class="sub right" style="font-size:11px;font-weight:500">按时间排序 ›</span></h3>
+          <table class="table">
+            <thead><tr><th>时段</th><th>学员</th><th>项目</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>09:00–10:00</td><td>张同学</td><td>增肌</td><td><span class="pill">待上课</span></td></tr>
+              <tr><td>10:30–11:30</td><td>刘同学</td><td>胸训</td><td><span class="pill ok">已完成</span></td></tr>
+              <tr><td>14:00–15:00</td><td>陈同学</td><td>背训</td><td><span class="pill">待上课</span></td></tr>
+              <tr><td>16:30–17:00</td><td>赵同学</td><td>有氧</td><td><span class="pill no">已取消</span></td></tr>
+              <tr><td>18:30–19:30</td><td>周同学</td><td>肩训</td><td><span class="pill">待上课</span></td></tr>
+              <tr><td>20:00–21:00</td><td>吴同学</td><td>核心</td><td><span class="pill">待上课</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h3>⏱ 历史训练记录 <span class="sub right" style="font-size:11px;font-weight:500">查看更多 ›</span></h3>
+          <div class="rowline"><span>2026-05-20　周同学</span><b>60 分钟　<span style="color:var(--orange)">4.9 ★</span></b></div>
+          <div class="rowline"><span>2026-05-19　陈同学</span><b>50 分钟　<span style="color:var(--orange)">4.8 ★</span></b></div>
+          <div class="rowline"><span>2026-05-18　刘同学</span><b>60 分钟　<span style="color:var(--orange)">4.7 ★</span></b></div>
+          <div class="rowline"><span>2026-05-17　吴同学</span><b>45 分钟　<span style="color:var(--orange)">4.8 ★</span></b></div>
+          <div class="rowline"><span>2026-05-16　赵同学</span><b>40 分钟　<span style="color:var(--orange)">4.6 ★</span></b></div>
+        </div>
+      </div>
+
+      <div class="layout outline" style="grid-template-columns:1.5fr 1fr">
+        <div class="panel">
+          <h3>🧑 学员出勤率 <span class="sub right" style="font-size:11px;font-weight:500">近 7 天 ▾</span></h3>
+          <div class="chart">
+            <div><i style="height:78%"></i>78%<br>05-14</div>
+            <div><i style="height:65%"></i>65%<br>05-15</div>
+            <div><i style="height:72%"></i>72%<br>05-16</div>
+            <div><i style="height:80%"></i>80%<br>05-17</div>
+            <div><i style="height:85%"></i>85%<br>05-18</div>
+            <div><i style="height:70%"></i>70%<br>05-19</div>
+            <div><i style="height:90%"></i>90%<br>05-20</div>
+          </div>
+          <div class="notice"><b>78%</b>　本周平均出勤率　<span style="color:var(--green)">较上周 +8% ↑</span></div>
+        </div>
+        <div class="panel">
+          <h3>🔥 热门课程分布 <span class="sub right" style="font-size:11px;font-weight:500">近 7 天 ▾</span></h3>
+          <div class="rowline"><span>增肌训练</span><b>35%</b></div><div class="bar"><i style="width:35%"></i></div>
+          <div class="rowline"><span>胸训</span><b>20%</b></div><div class="bar"><i style="width:20%"></i></div>
+          <div class="rowline"><span>背训</span><b>15%</b></div><div class="bar"><i style="width:15%"></i></div>
+          <div class="rowline"><span>有氧</span><b>15%</b></div><div class="bar"><i style="width:15%"></i></div>
+          <div class="rowline"><span>核心训练</span><b>10%</b></div><div class="bar"><i style="width:10%"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图：智能闸机 -->
+    <section class="section" id="gate">
+      <div class="notice">闸机演示模式：使用虚拟 ID 卡 UID 模拟读卡。真实硬件需按厂商 SDK/通信协议实现适配。</div>
+      <div class="layout">
+        <div class="panel">
+          <h3>入口刷卡模拟</h3>
+          <div class="field"><label>输入 ID 卡 UID</label><input id="uid" value="ID-A8F2-1038"></div>
+          <div class="field"><label>通行方向</label><select id="direction"><option value="ENTRY">入口 · 刷卡进场</option><option value="EXIT">出口 · 自动感应</option></select></div>
+          <button onclick="gateEvent()">模拟设备事件</button> <button class="light" onclick="toast('人工放行申请已记录（演示）')">人工异常放行</button>
+          <div id="gateresult" class="notice hidden"></div>
+        </div>
+        <div class="panel">
+          <h3>设备状态</h3>
+          <div class="rowline"><span>主入口闸机 GATE-01</span><span class="pill ok">在线</span></div>
+          <div class="rowline"><span>出口感应器 GATE-02</span><span class="pill ok">在线</span></div>
+          <div class="rowline"><span>最近心跳</span><b>刚刚</b></div>
+          <div class="rowline"><span>今日通行事件</span><b id="gateevents">118</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图：AI 健身顾问 -->
+    <section class="section" id="ai">
+      <div class="panel" style="background:linear-gradient(120deg,#20242a,#3a3f47);color:#fff">
+        <div class="eyebrow" style="color:#f4bb60">YOUR PERSONAL FITNESS AI</div>
+        <h2 style="margin:6px 0">让训练计划，贴合你的节奏。</h2>
+        <p class="muted" style="color:#d7d9dc">填写偏好，获取项目、教练与每周训练建议。</p>
+      </div>
+      <div class="layout" style="margin-top:17px">
+        <div class="panel">
+          <h3>健身目标问卷</h3>
+          <div class="field"><label>主要目标</label><select id="goal"><option>减脂塑形</option><option>增肌力量</option><option>提升体能</option><option>改善柔韧性</option></select></div>
+          <div class="field"><label>训练经验</label><select id="level"><option>初学者</option><option>有一定经验</option><option>长期训练者</option></select></div>
+          <div class="field"><label>每周可训练天数</label><select id="days"><option>2 天</option><option selected>3 天</option><option>4 天</option><option>5 天</option></select></div>
+          <div class="field"><label>偏好训练</label><select id="pref"><option>力量训练</option><option>瑜伽普拉提</option><option>有氧燃脂</option><option>综合训练</option></select></div>
+          <button onclick="recommend()">生成我的训练推荐</button>
+        </div>
+        <div class="panel">
+          <h3>智能推荐结果</h3>
+          <div id="recommendation"><p class="sub">完成左侧问卷后，在这里查看推荐项目、教练及每周计划。</p></div>
+        </div>
+      </div>
+      <div class="notice">推荐结果由 Spring Boot 后端调用 DeepSeek 生成，密钥只保存在服务端环境变量；模型不可用时自动回退规则推荐。</div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const titles={
+  home:["数据看板","用数据驱动俱乐部更好的发展"],
+  members:["会员管理","会员档案与会员卡状态一览。"],
+  coaches:["教练团队","专业教练资源与擅长方向。"],
+  cards:["会员卡购买","选择适合自己的健身会员卡。"],
+  pay:["缴费管理","订单记录与模拟支付流程。"],
+  classes:["项目与预约","训练项目、课程容量与预约入口。"],
+  equipment:["器械管理","健身器械台账与维护状态。"],
+  venue:["场地管理","团课教室、瑜伽室与私教区安排。"],
+  booking:["训练安排","选择日期与器械，预约你的训练。"],
+  coach:["教练工作台","掌握学员动态与今日训练安排。"],
+  gate:["智能门禁中心","ID 卡入场鉴权与通行事件记录。"],
+  ai:["AI 健身顾问","用会员目标和偏好生成个性化训练建议。"]
+};
+function go(id){
+  document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===id));
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));
+  document.getElementById('pagetitle').textContent=titles[id][0];
+  document.getElementById('pagesub').textContent=titles[id][1];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display='none',2400)}
+
+function pickPay(el){
+  document.querySelectorAll('.pay-opt').forEach(o=>{o.classList.remove('checked');o.querySelector('.mark').textContent=''});
+  el.classList.add('checked');el.querySelector('.mark').textContent='✓';
+}
+function buyNow(){
+  if(!document.getElementById('agree').checked){toast('请先阅读并同意《会员服务协议》');return}
+  const plan=selectedPlan||'年卡';
+  toast('模拟支付成功，'+plan+'已开通（演示）');
+}
+
+// ===== 会员卡选择 =====
+let selectedPlan=null;
+function selectPlan(btn,ev){
+  if(ev)ev.stopPropagation();
+  const tile=btn.closest('.tile');
+  const plan=btn.getAttribute('data-plan');
+  const wasActive=tile.classList.contains('selected');
+  document.querySelectorAll('#cards .cards .tile').forEach(t=>{
+    t.classList.remove('selected');
+    const b=t.querySelector('button');
+    b.classList.remove('solid');
+    if(b.dataset.label)b.innerHTML=b.dataset.label;
+  });
+  if(!wasActive){
+    tile.classList.add('selected');
+    btn.classList.add('solid');
+    btn.innerHTML='✓ 已选择';
+    selectedPlan=plan;
+    toast('已选择'+plan+'，可继续选择优惠后购买');
+  }else{
+    selectedPlan=null;
+  }
+  updateBuy();
+}
+function updateBuy(){
+  const b=document.querySelector('#cards .buy-btn');
+  if(b)b.textContent=selectedPlan?('🛒 立即购买（'+selectedPlan+'）→'):'🛒 立即购买 →';
+}
+
+// ===== 顶部下拉交互 =====
+function toggleDropdown(ev,el){
+  ev.stopPropagation();
+  const open=el.classList.contains('open');
+  closeAllDropdowns();
+  if(!open)el.classList.add('open');
+}
+function closeAllDropdowns(){
+  document.querySelectorAll('.dropdown-wrap.open').forEach(e=>e.classList.remove('open'));
+}
+document.addEventListener('click',closeAllDropdowns);
+function markActive(item){
+  item.parentElement.querySelectorAll('.dd-item').forEach(i=>i.classList.remove('active'));
+  item.classList.add('active');
+}
+function switchAccount(ev,phone,name,item){
+  ev.stopPropagation();
+  document.getElementById('curAccount').textContent=phone;
+  document.getElementById('coachName').textContent='您好，'+name;
+  document.getElementById('avatarChar').textContent=name.charAt(0);
+  markActive(item);closeAllDropdowns();
+  toast('已切换账号：'+phone+'（'+name+'）');
+}
+function pickType(ev,type,item){
+  ev.stopPropagation();
+  document.getElementById('curType').textContent=type;
+  markActive(item);closeAllDropdowns();
+  document.querySelectorAll('#cards .cards .tile').forEach(t=>{
+    const p=t.querySelector('button').getAttribute('data-plan');
+    t.style.display=(type==='全部'||p===type)?'':'none';
+  });
+  toast(type==='全部'?'已显示全部卡种':'已筛选：'+type);
+}
+function pickBenefit(ev,b,item){
+  ev.stopPropagation();
+  document.getElementById('curBenefit').textContent=b;
+  markActive(item);closeAllDropdowns();
+  toast('已按「'+b+'」筛选（演示）');
+}
+function demoAction(ev,name){
+  ev.stopPropagation();
+  closeAllDropdowns();
+  toast(name==='退出登录'?'演示：退出登录（当前为静态演示）':'演示：'+name);
+}
+
+let events=118;
+function gateEvent(){
+  let uid=document.getElementById('uid').value.trim(),dir=document.getElementById('direction').value;
+  if(!uid){toast('请先输入卡片 UID');return}
+  let ok=uid!=='ID-EXPIRED-0000';
+  let box=document.getElementById('gateresult');box.classList.remove('hidden');
+  box.textContent=dir==='EXIT'?'出口感应成功：已记录 EXIT 离场事件。':(ok?'鉴权通过：会员卡有效，闸机允许放行。':'鉴权拒绝：会员卡无效或已过期。');
+  box.style.background=ok?'#eaf5ee':'#fbe9e4';box.style.color=ok?'#286c50':'#a13e2d';
+  events++;document.getElementById('gateevents').textContent=events;
+  toast(ok?'通行事件已记录':'拒绝事件已记录');
+}
+let recommending=false;
+async function recommend(){
+  if(recommending) return;
+  const g=document.getElementById('goal').value, l=document.getElementById('level').value,
+        p=document.getElementById('pref').value, d=document.getElementById('days').value;
+  const box=document.getElementById('recommendation');
+  const btn=document.querySelector('#ai .panel button');
+  recommending=true;
+  if(btn){btn.disabled=true;btn.textContent='AI 顾问分析中…';}
+  box.innerHTML='<p class="sub">正在分析你的偏好，请稍候…</p>';
+  try{
+    const token=localStorage.getItem('fitness_token');
+    const resp=await fetch('/api/ai/recommend',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},
+      body:JSON.stringify({goal:g, level:l, pref:p, days:d})
+    });
+    if(resp.status===401){
+      localStorage.removeItem('fitness_token');localStorage.removeItem('fitness_user');
+      location.href='/login';return;
+    }
+    const res=await resp.json();
+    const data=res.data||{};
+    if(data.mode==='DEEPSEEK'){
+      box.innerHTML=`<div class="pill ok">AI 顾问推荐 · DeepSeek</div>
+        <p class="sub" style="margin-top:14px;line-height:1.8">${escapeHtml(data.message||'暂无建议')}</p>
+        <div class="notice">本建议仅供健身规划参考。</div>`;
+    }else{
+      renderFallback(g,l,p,d,data);
+      if(data.message) toast(data.message);
+    }
+  }catch(err){
+    renderFallback(g,l,p,d,{message:'网络异常，已展示规则推荐：'+err.message});
+  }finally{
+    recommending=false;
+    if(btn){btn.disabled=false;btn.textContent='生成我的训练推荐';}
+  }
+}
+function renderFallback(g,l,p,d,data){
+  const coach=p.includes('瑜伽')?'王教练':p.includes('力量')?'李教练':'赵教练';
+  const project=p.includes('瑜伽')?'瑜伽舒展':p.includes('力量')?'力量塑形':'燃脂单车';
+  document.getElementById('recommendation').innerHTML=
+    `<div class="pill ok">已生成 · 规则推荐演示</div>
+    <h3 style="margin-top:14px">${project}</h3>
+    <p class="sub">匹配目标：${g}；训练经验：${l}。建议从适中强度开始，逐步增加训练量。</p>
+    <h3>推荐教练：${coach}</h3>
+    <p class="sub">擅长方向与偏好项目匹配，具体可预约时间以排期为准。</p>
+    <h3>每周训练建议 · ${d}</h3>
+    <div class="rowline"><span>周一 · ${project}</span><b>45–60 分钟</b></div>
+    <div class="rowline"><span>周三 · 有氧与核心</span><b>35–45 分钟</b></div>
+    <div class="rowline"><span>周五 · ${project} / 拉伸</span><b>45 分钟</b></div>
+    <div class="notice">${data.message||'本建议仅供健身规划参考。'}</div>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script>
+</body>
+</html>

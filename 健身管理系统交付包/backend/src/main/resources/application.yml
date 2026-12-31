@@ -1,0 +1,32 @@
+server:
+  port: 8080
+
+spring:
+  profiles:
+    # dev 使用 H2 内存库，开箱即跑；切换到 MySQL 请设 SPRING_PROFILES_ACTIVE=mysql
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+jwt:
+  # HS256 签名密钥，生产环境请务必替换并通过环境变量注入
+  secret: ${JWT_SECRET:fitness-club-demo-secret-key-2026-please-change-me}
+  expire-minutes: ${JWT_EXPIRE_MINUTES:720}
+
+# DeepSeek 大模型接入配置（OpenAI 兼容接口）
+# api-key 不要写死在代码里，通过环境变量 DEEPSEEK_API_KEY 注入；模型名以 DeepSeek 控制台模型列表为准
+deepseek:
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+  model: ${DEEPSEEK_MODEL:deepseek-chat}
+  api-key: ${DEEPSEEK_API_KEY:}
+  timeout-seconds: ${DEEPSEEK_TIMEOUT:20}
+  max-tokens: ${DEEPSEEK_MAX_TOKENS:512}
+  temperature: ${DEEPSEEK_TEMPERATURE:0.7}

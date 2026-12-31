@@ -1,0 +1,79 @@
+CREATE DATABASE IF NOT EXISTS fitness_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE fitness_db;
+CREATE TABLE IF NOT EXISTS member (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, member_no VARCHAR(32) NOT NULL UNIQUE,
+ name VARCHAR(60) NOT NULL, phone VARCHAR(20) NOT NULL UNIQUE,
+ status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS coach (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, coach_no VARCHAR(32) NOT NULL UNIQUE,
+ name VARCHAR(60) NOT NULL, specialties VARCHAR(255), status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE'
+);
+CREATE TABLE IF NOT EXISTS card_type (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(60) NOT NULL,
+ card_kind VARCHAR(16) NOT NULL, price DECIMAL(10,2) NOT NULL,
+ valid_days INT, total_count INT, status VARCHAR(16) DEFAULT 'ACTIVE'
+);
+CREATE TABLE IF NOT EXISTS member_card (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT NOT NULL,
+ card_type_id BIGINT NOT NULL, card_no VARCHAR(40) NOT NULL UNIQUE,
+ status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE', start_date DATE NOT NULL,
+ end_date DATE, total_count INT, remaining_count INT,
+ CONSTRAINT fk_mc_member FOREIGN KEY(member_id) REFERENCES member(id),
+ CONSTRAINT fk_mc_type FOREIGN KEY(card_type_id) REFERENCES card_type(id)
+);
+CREATE TABLE IF NOT EXISTS member_card_binding (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, card_uid VARCHAR(80) NOT NULL UNIQUE,
+ member_card_id BIGINT NOT NULL, bound_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_bind_card FOREIGN KEY(member_card_id) REFERENCES member_card(id)
+);
+CREATE TABLE IF NOT EXISTS gate_device (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, device_code VARCHAR(40) NOT NULL UNIQUE,
+ device_name VARCHAR(80) NOT NULL, device_type VARCHAR(16) NOT NULL,
+ online_status VARCHAR(16) DEFAULT 'OFFLINE', last_heartbeat TIMESTAMP NULL
+);
+CREATE TABLE IF NOT EXISTS access_record (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, event_no VARCHAR(80) NOT NULL UNIQUE,
+ card_uid VARCHAR(80), member_id BIGINT, member_card_id BIGINT, device_id BIGINT,
+ direction VARCHAR(10) NOT NULL, result VARCHAR(20) NOT NULL, reason VARCHAR(255),
+ event_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS fitness_survey (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT NOT NULL,
+ goal VARCHAR(80), experience_level VARCHAR(40), preferred_items VARCHAR(255),
+ days_per_week INT, session_minutes INT, training_mode VARCHAR(40), intensity VARCHAR(30),
+ submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_survey_member FOREIGN KEY(member_id) REFERENCES member(id)
+);
+CREATE TABLE IF NOT EXISTS ai_recommendation (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT NOT NULL,
+ recommendation_type VARCHAR(20) NOT NULL, provider VARCHAR(40), model VARCHAR(80),
+ result_json JSON NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS booking (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT NOT NULL, coach_id BIGINT,
+ item_name VARCHAR(100) NOT NULL, start_at DATETIME NOT NULL, end_at DATETIME NOT NULL,
+ status VARCHAR(20) NOT NULL DEFAULT 'BOOKED',
+ INDEX idx_booking_time(start_at,end_at), INDEX idx_booking_member(member_id)
+);
+CREATE TABLE IF NOT EXISTS operation_log (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, operator_id BIGINT, action VARCHAR(100) NOT NULL,
+ detail TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+INSERT INTO coach(coach_no,name,specialties) VALUES
+('CO1001','李教练','力量训练,增肌塑形'),('CO1002','王教练','瑜伽,柔韧提升'),('CO1003','赵教练','体能训练,减脂')
+ON DUPLICATE KEY UPDATE name=VALUES(name);
+INSERT INTO card_type(name,card_kind,price,valid_days,total_count) VALUES
+('活力次卡','COUNT',199,90,10),('畅练月卡','PERIOD',399,30,NULL),('活力年卡','PERIOD',2999,365,NULL)
+ON DUPLICATE KEY UPDATE price=VALUES(price);
+CREATE TABLE IF NOT EXISTS sys_user (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, username VARCHAR(60) NOT NULL UNIQUE,
+ password VARCHAR(100) NOT NULL, real_name VARCHAR(60), role VARCHAR(20) NOT NULL,
+ phone VARCHAR(20), status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE'
+);
+CREATE TABLE IF NOT EXISTS orders (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, order_no VARCHAR(40) NOT NULL UNIQUE,
+ member_name VARCHAR(60), card_name VARCHAR(60), amount DECIMAL(10,2) NOT NULL,
+ pay_method VARCHAR(20), status VARCHAR(20) NOT NULL DEFAULT 'PAID',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

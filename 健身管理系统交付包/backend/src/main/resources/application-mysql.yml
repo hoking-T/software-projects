@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/fitness_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true}
+    username: ${DB_USER:fitness}
+    password: ${DB_PASSWORD:fitness_dev_password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
